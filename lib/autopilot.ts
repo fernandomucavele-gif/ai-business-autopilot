@@ -169,6 +169,9 @@ export type SupplierQuote = {
   minimumOrder: number;
   shipping: number;
   taxes: number;
+  deliveryEstimate?: string;
+  incoterm?: string;
+  paymentTerms?: string;
   notes: string;
 };
 
