@@ -634,7 +634,27 @@ export default function SuppliersPage() {
                   <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">Transporte + taxas</p><p className="mt-1 font-semibold">{money(quote.shipping + quote.taxes, quote.currency)}</p></div>
                   <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">Custo total estimado</p><p className="mt-1 font-semibold text-cyan-300">{money(total, quote.currency)}</p></div>
                 </div>
-                <p className="mt-3 text-sm text-slate-300">Custo estimado por unidade com transporte e taxas: <strong>{money(perUnit, quote.currency)}</strong></p>
+                <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                  <p className="text-sm font-semibold text-slate-200">Composição do custo por unidade</p>
+                  <div className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div>
+                      <p className="text-xs text-slate-500">Produto</p>
+                      <p className="mt-1 font-medium">{money(quote.unitPrice, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Transporte / unidade</p>
+                      <p className="mt-1 font-medium">{money(quote.shipping / quote.minimumOrder, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Impostos / unidade</p>
+                      <p className="mt-1 font-medium">{money(quote.taxes / quote.minimumOrder, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Total / unidade</p>
+                      <p className="mt-1 font-semibold text-cyan-300">{money(perUnit, quote.currency)}</p>
+                    </div>
+                  </div>
+                </div>
                 {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
               </article>
