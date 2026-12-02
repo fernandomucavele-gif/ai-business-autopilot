@@ -31,6 +31,7 @@ const emptyQuote = {
   deliveryEstimate: "",
   incoterm: "",
   paymentTerms: "",
+  sourceUrl: "",
   notes: "",
 };
 
@@ -204,6 +205,7 @@ export default function SuppliersPage() {
       deliveryEstimate: form.deliveryEstimate.trim(),
       incoterm: form.incoterm.trim(),
       paymentTerms: form.paymentTerms.trim(),
+      sourceUrl: form.sourceUrl.trim(),
       notes: form.notes.trim(),
     };
 
@@ -238,6 +240,7 @@ export default function SuppliersPage() {
       deliveryEstimate: quote.deliveryEstimate || "",
       incoterm: quote.incoterm || "",
       paymentTerms: quote.paymentTerms || "",
+      sourceUrl: quote.sourceUrl || "",
       notes: quote.notes,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -271,7 +274,7 @@ export default function SuppliersPage() {
     const columns = [
       "Fornecedor", "Produto", "País", "Plataforma", "Moeda",
       "Preço unitário", "MOQ", "Transporte", "Impostos / taxas",
-      "Custo total estimado", "Custo estimado por unidade", "Prazo de entrega", "Incoterm", "Pagamento", "Notas",
+      "Custo total estimado", "Custo estimado por unidade", "Prazo de entrega", "Incoterm", "Pagamento", "Link da proposta", "Notas",
     ];
     const escapeCsv = (value: string | number) =>
       '"' + String(value).replace(/"/g, '""') + '"';
@@ -280,7 +283,7 @@ export default function SuppliersPage() {
       return [
         quote.company, quote.product, quote.country, quote.platform, quote.currency,
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
-        total.toFixed(2), (total / quote.minimumOrder).toFixed(2), quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.notes,
+        total.toFixed(2), (total / quote.minimumOrder).toFixed(2), quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
       ];
     });
     const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(escapeCsv).join(";")).join("\r\n");
@@ -529,6 +532,12 @@ export default function SuppliersPage() {
               </label>
             </div>
             <label className="block">
+              <span className="mb-2 block text-sm text-slate-300">Link da proposta / página do fornecedor (opcional)</span>
+              <input type="url" value={form.sourceUrl} onChange={(e) => setForm({ ...form, sourceUrl: e.target.value })}
+                placeholder="https://..." className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3" />
+              <span className="mt-1 block text-xs text-slate-500">Guarda o endereço da página ou documento online onde recebeste esta proposta.</span>
+            </label>
+            <label className="block">
               <span className="mb-2 block text-sm text-slate-300">Notas (certificados, prazo, condições, etc.)</span>
               <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 rows={3} placeholder="Regista o que o fornecedor declarou e o que ainda falta confirmar."
@@ -758,6 +767,9 @@ export default function SuppliersPage() {
                     {quote.incoterm && <div><p className="text-xs text-slate-500">Incoterm declarado</p><p className="mt-1 text-slate-200">{quote.incoterm}</p></div>}
                     {quote.paymentTerms && <div><p className="text-xs text-slate-500">Pagamento declarado</p><p className="mt-1 text-slate-200">{quote.paymentTerms}</p></div>}
                   </div>
+                )}
+                {quote.sourceUrl && /^https?:\/\//i.test(quote.sourceUrl) && (
+                  <p className="mt-3 text-sm"><a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Abrir proposta / página do fornecedor</a></p>
                 )}
                 {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
