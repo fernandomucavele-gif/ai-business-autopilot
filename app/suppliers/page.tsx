@@ -573,9 +573,23 @@ export default function SuppliersPage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-500">{filteredComparison.length} de {comparison.length} proposta(s)</p>
-                <button
-                  type="button"
-                  onClick={exportQuotes}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(quoteSearch || quoteCountryFilter !== "Todos os países" || quoteCurrencyFilter !== "Todas as moedas") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuoteSearch("");
+                        setQuoteCountryFilter("Todos os países");
+                        setQuoteCurrencyFilter("Todas as moedas");
+                      }}
+                      className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={exportQuotes}
                   disabled={filteredComparison.length === 0}
                   className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
