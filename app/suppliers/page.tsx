@@ -264,6 +264,7 @@ export default function SuppliersPage() {
       deliveryEstimate: quote.deliveryEstimate || "",
       incoterm: quote.incoterm || "",
       paymentTerms: quote.paymentTerms || "",
+      sourceUrl: quote.sourceUrl || "",
       notes: quote.notes,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
