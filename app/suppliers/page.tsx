@@ -783,7 +783,7 @@ export default function SuppliersPage() {
                     Informação comercial por preencher: {missingCommercialFields.join(", ")}.
                   </p>
                 )}
-                {quote.notes &&{quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
+                {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
               </article>
             );
