@@ -595,6 +595,7 @@ export default function SuppliersPage() {
                 >
                   <FileDown size={16} /> Exportar CSV
                 </button>
+                </div>
               </div>
             </div>
           )}
