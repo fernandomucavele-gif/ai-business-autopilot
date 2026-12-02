@@ -28,6 +28,9 @@ const emptyQuote = {
   minimumOrder: "1",
   shipping: "0",
   taxes: "0",
+  deliveryEstimate: "",
+  incoterm: "",
+  paymentTerms: "",
   notes: "",
 };
 
@@ -198,6 +201,9 @@ export default function SuppliersPage() {
       minimumOrder,
       shipping,
       taxes,
+      deliveryEstimate: form.deliveryEstimate.trim(),
+      incoterm: form.incoterm.trim(),
+      paymentTerms: form.paymentTerms.trim(),
       notes: form.notes.trim(),
     };
 
@@ -229,6 +235,9 @@ export default function SuppliersPage() {
       minimumOrder: String(quote.minimumOrder),
       shipping: String(quote.shipping),
       taxes: String(quote.taxes),
+      deliveryEstimate: quote.deliveryEstimate || "",
+      incoterm: quote.incoterm || "",
+      paymentTerms: quote.paymentTerms || "",
       notes: quote.notes,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -249,6 +258,9 @@ export default function SuppliersPage() {
       minimumOrder: String(quote.minimumOrder),
       shipping: String(quote.shipping),
       taxes: String(quote.taxes),
+      deliveryEstimate: quote.deliveryEstimate || "",
+      incoterm: quote.incoterm || "",
+      paymentTerms: quote.paymentTerms || "",
       notes: quote.notes,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -259,7 +271,7 @@ export default function SuppliersPage() {
     const columns = [
       "Fornecedor", "Produto", "País", "Plataforma", "Moeda",
       "Preço unitário", "MOQ", "Transporte", "Impostos / taxas",
-      "Custo total estimado", "Custo estimado por unidade", "Notas",
+      "Custo total estimado", "Custo estimado por unidade", "Prazo de entrega", "Incoterm", "Pagamento", "Notas",
     ];
     const escapeCsv = (value: string | number) =>
       '"' + String(value).replace(/"/g, '""') + '"';
@@ -268,7 +280,7 @@ export default function SuppliersPage() {
       return [
         quote.company, quote.product, quote.country, quote.platform, quote.currency,
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
-        total.toFixed(2), (total / quote.minimumOrder).toFixed(2), quote.notes,
+        total.toFixed(2), (total / quote.minimumOrder).toFixed(2), quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.notes,
       ];
     });
     const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(escapeCsv).join(";")).join("\r\n");
@@ -496,6 +508,26 @@ export default function SuppliersPage() {
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3" />
               </label>
             </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="block">
+                <span className="mb-2 block text-sm text-slate-300">Prazo de entrega declarado</span>
+                <input value={form.deliveryEstimate} onChange={(e) => setForm({ ...form, deliveryEstimate: e.target.value })}
+                  placeholder="Ex.: 15–25 dias" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3" />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm text-slate-300">Incoterm</span>
+                <select value={form.incoterm} onChange={(e) => setForm({ ...form, incoterm: e.target.value })}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3">
+                  <option value="">Não informado</option>
+                  {["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm text-slate-300">Condições de pagamento</span>
+                <input value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })}
+                  placeholder="Ex.: 30% sinal / 70% antes do envio" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3" />
+              </label>
+            </div>
             <label className="block">
               <span className="mb-2 block text-sm text-slate-300">Notas (certificados, prazo, condições, etc.)</span>
               <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -720,6 +752,13 @@ export default function SuppliersPage() {
                     </div>
                   </div>
                 </div>
+                {(quote.deliveryEstimate || quote.incoterm || quote.paymentTerms) && (
+                  <div className="mt-3 grid gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-sm sm:grid-cols-3">
+                    {quote.deliveryEstimate && <div><p className="text-xs text-slate-500">Prazo declarado</p><p className="mt-1 text-slate-200">{quote.deliveryEstimate}</p></div>}
+                    {quote.incoterm && <div><p className="text-xs text-slate-500">Incoterm declarado</p><p className="mt-1 text-slate-200">{quote.incoterm}</p></div>}
+                    {quote.paymentTerms && <div><p className="text-xs text-slate-500">Pagamento declarado</p><p className="mt-1 text-slate-200">{quote.paymentTerms}</p></div>}
+                  </div>
+                )}
                 {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
               </article>
