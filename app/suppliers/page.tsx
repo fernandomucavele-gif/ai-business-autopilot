@@ -48,6 +48,7 @@ export default function SuppliersPage() {
   const [form, setForm] = useState(emptyQuote);
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [quoteSearch, setQuoteSearch] = useState("");
+  const [pendingDeleteQuoteId, setPendingDeleteQuoteId] = useState<string | null>(null);
   const autoSelectionAttempted = useRef(false);
 
   // Pré-visualiza os custos da cotação antes de a guardar.
@@ -594,10 +595,37 @@ export default function SuppliersPage() {
                       aria-label={`Editar proposta de ${quote.company}`} className="rounded-lg px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-slate-800">
                       Editar
                     </button>
-                    <button type="button" onClick={() => removeSupplierQuote(quote.id)}
-                      aria-label="Remover proposta" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-red-300">
-                      <Trash2 size={18} />
-                    </button>
+                    {pendingDeleteQuoteId === quote.id ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 px-2 py-1">
+                        <span className="text-xs text-red-200">Remover esta proposta?</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeSupplierQuote(quote.id);
+                            setPendingDeleteQuoteId(null);
+                          }}
+                          className="rounded-md bg-red-500/15 px-2 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/25"
+                        >
+                          Confirmar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteQuoteId(null)}
+                          className="rounded-md px-2 py-1 text-xs text-slate-300 hover:bg-slate-800"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteQuoteId(quote.id)}
+                        aria-label={`Remover proposta de ${quote.company}`}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-red-300"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
