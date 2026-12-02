@@ -172,6 +172,7 @@ export type SupplierQuote = {
   deliveryEstimate?: string;
   incoterm?: string;
   paymentTerms?: string;
+  sourceUrl?: string;
   notes: string;
 };
 
