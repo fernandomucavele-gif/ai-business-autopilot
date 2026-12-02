@@ -48,6 +48,8 @@ export default function SuppliersPage() {
   const [form, setForm] = useState(emptyQuote);
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [quoteSearch, setQuoteSearch] = useState("");
+  const [quoteCountryFilter, setQuoteCountryFilter] = useState("Todos os países");
+  const [quoteCurrencyFilter, setQuoteCurrencyFilter] = useState("Todas as moedas");
   const [pendingDeleteQuoteId, setPendingDeleteQuoteId] = useState<string | null>(null);
   const autoSelectionAttempted = useRef(false);
 
@@ -135,14 +137,27 @@ export default function SuppliersPage() {
     });
   }, [quotes]);
 
+  const quoteCountries = useMemo(
+    () => [...new Set(quotes.map((quote) => quote.country))].sort((a, b) => a.localeCompare(b, "pt-PT")),
+    [quotes]
+  );
+  const quoteCurrencies = useMemo(
+    () => [...new Set(quotes.map((quote) => quote.currency.toUpperCase()))].sort(),
+    [quotes]
+  );
+
   const filteredComparison = useMemo(() => {
     const term = quoteSearch.trim().toLocaleLowerCase("pt-PT");
-    if (!term) return comparison;
-    return comparison.filter((quote) =>
-      [quote.company, quote.product, quote.country, quote.platform]
-        .some((value) => value.toLocaleLowerCase("pt-PT").includes(term))
-    );
-  }, [comparison, quoteSearch]);
+    return comparison.filter((quote) => {
+      const matchesText = !term ||
+        [quote.company, quote.product, quote.country, quote.platform]
+          .some((value) => value.toLocaleLowerCase("pt-PT").includes(term));
+      const matchesCountry = quoteCountryFilter === "Todos os países" || quote.country === quoteCountryFilter;
+      const matchesCurrency = quoteCurrencyFilter === "Todas as moedas" ||
+        quote.currency.toUpperCase() === quoteCurrencyFilter;
+      return matchesText && matchesCountry && matchesCurrency;
+    });
+  }, [comparison, quoteSearch, quoteCountryFilter, quoteCurrencyFilter]);
 
   // Só existe um vencedor quando há pelo menos duas propostas no mesmo grupo.
   const comparisonGroupCounts = useMemo(() => {
@@ -531,6 +546,30 @@ export default function SuppliersPage() {
                   placeholder="Fornecedor, produto, país ou plataforma..."
                   className="w-full bg-transparent py-3 outline-none"
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm text-slate-300">
+                  <span className="mb-2 block">Filtrar por país de origem</span>
+                  <select
+                    value={quoteCountryFilter}
+                    onChange={(event) => setQuoteCountryFilter(event.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3"
+                  >
+                    <option>Todos os países</option>
+                    {quoteCountries.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm text-slate-300">
+                  <span className="mb-2 block">Filtrar por moeda</span>
+                  <select
+                    value={quoteCurrencyFilter}
+                    onChange={(event) => setQuoteCurrencyFilter(event.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3"
+                  >
+                    <option>Todas as moedas</option>
+                    {quoteCurrencies.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-500">{filteredComparison.length} de {comparison.length} proposta(s)</p>
