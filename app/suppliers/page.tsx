@@ -665,6 +665,12 @@ export default function SuppliersPage() {
             const goods = quote.unitPrice * quote.minimumOrder;
             const total = goods + quote.shipping + quote.taxes;
             const perUnit = total / quote.minimumOrder;
+            const missingCommercialFields = [
+              !quote.deliveryEstimate && "prazo de entrega",
+              !quote.incoterm && "Incoterm",
+              !quote.paymentTerms && "condições de pagamento",
+              !quote.sourceUrl && "link da proposta",
+            ].filter(Boolean) as string[];
             const comparableKey = [
                       quote.product.trim().toLocaleLowerCase("pt-PT"),
               quote.currency.trim().toUpperCase(),
@@ -772,7 +778,12 @@ export default function SuppliersPage() {
                 {quote.sourceUrl && /^https?:\/\//i.test(quote.sourceUrl) && (
                   <p className="mt-3 text-sm"><a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Abrir proposta / página do fornecedor</a></p>
                 )}
-                {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
+                {missingCommercialFields.length > 0 && (
+                  <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">
+                    Informação comercial por preencher: {missingCommercialFields.join(", ")}.
+                  </p>
+                )}
+                {quote.notes &&{quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
               </article>
             );
