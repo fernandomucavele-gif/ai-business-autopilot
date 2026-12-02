@@ -605,7 +605,18 @@ export default function SuppliersPage() {
             </div>
           ) : filteredComparison.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-6 text-sm text-slate-400">
-              Nenhuma proposta corresponde à pesquisa. Experimenta outro nome ou limpa o campo.
+              <p>Nenhuma proposta corresponde aos filtros aplicados. Limpa a pesquisa, o país e a moeda para voltar a ver todas as propostas.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuoteSearch("");
+                  setQuoteCountryFilter("Todos os países");
+                  setQuoteCurrencyFilter("Todas as moedas");
+                }}
+                className="mt-3 rounded-xl border border-cyan-500/30 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/10"
+              >
+                Limpar todos os filtros
+              </button>
             </div>
           ) : filteredComparison.map((quote) => {
             const index = comparison.findIndex((item) => item.id === quote.id);
