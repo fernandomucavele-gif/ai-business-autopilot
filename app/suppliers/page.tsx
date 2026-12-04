@@ -303,6 +303,68 @@ export default function SuppliersPage() {
     URL.revokeObjectURL(url);
   }
 
+  function printFilteredQuotes() {
+    if (filteredComparison.length === 0) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("O navegador bloqueou a janela de impressão. Permite pop-ups para este site e tenta novamente.");
+      return;
+    }
+
+    const escapeHtml = (value: string | number) =>
+      String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    const rows = filteredComparison.map((quote) => {
+      const goods = quote.unitPrice * quote.minimumOrder;
+      const total = goods + quote.shipping + quote.taxes;
+      const perUnit = total / quote.minimumOrder;
+      return `<tr>
+        <td>${escapeHtml(quote.company)}</td>
+        <td>${escapeHtml(quote.product)}</td>
+        <td>${escapeHtml(quote.country)}</td>
+        <td>${escapeHtml(quote.currency)}</td>
+        <td>${escapeHtml(money(quote.unitPrice, quote.currency))}</td>
+        <td>${escapeHtml(quote.minimumOrder)}</td>
+        <td>${escapeHtml(money(quote.shipping, quote.currency))}</td>
+        <td>${escapeHtml(money(quote.taxes, quote.currency))}</td>
+        <td>${escapeHtml(money(total, quote.currency))}</td>
+        <td>${escapeHtml(money(perUnit, quote.currency))}</td>
+      </tr>`;
+    }).join("");
+
+    printWindow.document.write(`<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparação de propostas - Supplier AI</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #172033; margin: 24px; line-height: 1.4; }
+  h1 { margin-bottom: 4px; font-size: 22px; }
+  .muted { color: #5b6473; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
+  th, td { border: 1px solid #d8dee8; padding: 7px; text-align: left; vertical-align: top; }
+  th { background: #f3f6fa; }
+  .notice { margin-top: 20px; padding: 10px; border: 1px solid #d6a23a; background: #fff9e9; font-size: 11px; }
+  @media print { body { margin: 12mm; } }
+</style>
+</head>
+<body>
+  <p class="muted">AI BUSINESS AUTOPILOT · SUPPLIER AI</p>
+  <h1>Comparação de propostas</h1>
+  <p class="muted">Gerado em ${escapeHtml(new Date().toLocaleString("pt-PT"))} · ${filteredComparison.length} proposta(s) incluída(s), respeitando os filtros aplicados.</p>
+  <table>
+    <thead><tr><th>Fornecedor</th><th>Produto</th><th>País</th><th>Moeda</th><th>Preço/un.</th><th>MOQ</th><th>Transporte</th><th>Impostos</th><th>Total estimado</th><th>Custo/un. estimado</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <p class="notice"><strong>Importante:</strong> os valores e condições foram registados pelo utilizador e não foram verificados pelo Autopilot. Custos aduaneiros adicionais, qualidade, identidade do fornecedor e condições comerciais devem ser confirmados diretamente.</p>
+  <script>window.onload = () => { window.focus(); window.print(); };</script>
+</body>
+</html>`);
+    printWindow.document.close();
+  }
+
   async function copyQuoteSummary(quote: (typeof quotes)[number]) {
     const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
     const perUnit = total / quote.minimumOrder;
@@ -732,6 +794,14 @@ export default function SuppliersPage() {
                       Limpar filtros
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={printFilteredQuotes}
+                    disabled={filteredComparison.length === 0}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Printer size={16} /> Imprimir comparação / PDF
+                  </button>
                   <button
                     type="button"
                     onClick={exportQuotes}
