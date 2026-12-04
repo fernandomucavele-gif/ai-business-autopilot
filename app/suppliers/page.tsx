@@ -446,6 +446,20 @@ export default function SuppliersPage() {
 
     const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
     const perUnit = total / quote.minimumOrder;
+    const comparableQuotes = comparison.filter((item) =>
+      item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+      item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+      item.minimumOrder === quote.minimumOrder
+    );
+    const lowestUnitCost = Math.min(...comparableQuotes.map((item) =>
+      (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+    ));
+    const comparisonStatus = comparableQuotes.length < 2
+      ? "Sem comparação — não existem outras propostas com o mesmo produto, moeda e MOQ."
+      : Math.abs(perUnit - lowestUnitCost) < 0.000001
+        ? "Esta é a proposta com menor custo estimado neste grupo."
+        : money(perUnit - lowestUnitCost, quote.currency) + " por unidade acima da proposta mais económica (" +
+          ((perUnit - lowestUnitCost) / lowestUnitCost * 100).toLocaleString("pt-PT", { maximumFractionDigits: 1 }) + "%).";
     const escapeHtml = (value: string) =>
       value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -492,6 +506,8 @@ export default function SuppliersPage() {
     ${row("Impostos / taxas", money(quote.taxes, quote.currency))}
     ${row("Custo total estimado", money(total, quote.currency))}
     ${row("Custo estimado por unidade", money(perUnit, quote.currency))}
+    ${row("Menor custo comparável por unidade", comparableQuotes.length > 1 ? money(lowestUnitCost, quote.currency) : "Sem comparação")}
+    ${row("Resultado da comparação", comparisonStatus)}
     ${row("Prazo de entrega declarado", quote.deliveryEstimate || "")}
     ${row("Incoterm declarado", quote.incoterm || "")}
     ${row("Condições de pagamento", quote.paymentTerms || "")}
