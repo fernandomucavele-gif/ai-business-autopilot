@@ -376,7 +376,7 @@ export default function SuppliersPage() {
     }
     lines.push("Nota: os dados são declarados e não foram verificados pelo Autopilot.");
     try {
-      const textToCopy = lines.join("\\n");
+      const textToCopy = lines.join("\n");
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(textToCopy);
       } else {
