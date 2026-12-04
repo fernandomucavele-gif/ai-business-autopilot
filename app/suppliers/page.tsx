@@ -409,6 +409,25 @@ export default function SuppliersPage() {
   async function copyQuoteSummary(quote: (typeof quotes)[number]) {
     const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
     const perUnit = total / quote.minimumOrder;
+    const comparableQuotes = comparison.filter((item) =>
+      item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+      item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+      item.minimumOrder === quote.minimumOrder
+    );
+    const lowestUnitCost = comparableQuotes.length > 0
+      ? Math.min(...comparableQuotes.map((item) =>
+          (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+        ))
+      : null;
+    const difference = lowestUnitCost === null ? null : perUnit - lowestUnitCost;
+    const percentage = lowestUnitCost !== null && lowestUnitCost > 0 && difference !== null
+      ? (difference / lowestUnitCost) * 100
+      : null;
+    const comparisonSummary = comparableQuotes.length < 2
+      ? "Sem comparação — não existem outras propostas com o mesmo produto, moeda e MOQ."
+      : difference !== null && Math.abs(difference) < 0.000001
+        ? "Esta proposta tem o menor custo estimado neste grupo."
+        : `${money(difference ?? 0, quote.currency)} por unidade acima da proposta mais económica${percentage === null ? "." : ` (${percentage.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%).`}`;
     const summary = [
       `Fornecedor: ${quote.company}`,
       `Produto: ${quote.product}`,
@@ -420,12 +439,14 @@ export default function SuppliersPage() {
       `Impostos/taxas: ${money(quote.taxes, quote.currency)}`,
       `Custo total estimado: ${money(total, quote.currency)}`,
       `Custo estimado por unidade: ${money(perUnit, quote.currency)}`,
+      `Menor custo comparável por unidade: ${lowestUnitCost === null || comparableQuotes.length < 2 ? "Sem comparação" : money(lowestUnitCost, quote.currency)}`,
+      `Resultado da comparação: ${comparisonSummary}`,
       `Prazo declarado: ${quote.deliveryEstimate || "Por preencher"}`,
       `Incoterm: ${quote.incoterm || "Por preencher"}`,
       `Condições de pagamento: ${quote.paymentTerms || "Por preencher"}`,
       `Link da proposta: ${quote.sourceUrl || "Por preencher"}`,
       `Notas: ${quote.notes || "Sem notas"}`,
-      "Nota: dados declarados pelo fornecedor e ainda não verificados pelo Autopilot.",
+      "Nota: a comparação considera apenas o mesmo produto, moeda e MOQ. Dados declarados pelo utilizador/fornecedor e ainda não verificados pelo Autopilot.",
     ].join("\\n");
 
     try {
@@ -436,7 +457,6 @@ export default function SuppliersPage() {
       window.alert("Não foi possível copiar automaticamente. Verifica as permissões do navegador e tenta novamente.");
     }
   }
-
   function printQuoteSummary(quote: (typeof quotes)[number]) {
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
