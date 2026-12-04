@@ -307,7 +307,7 @@ export default function SuppliersPage() {
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
         total.toFixed(2), perUnit.toFixed(2),
         difference.toFixed(2), percentage.toFixed(1) + "%",
-        Math.abs(difference) < 0.000001 ? "Sim" : "Não",
+        comparableQuotes.length > 1 && Math.abs(difference) < 0.000001 ? "Sim" : "Não",
         commercialFieldsCompleted + "/4",
         quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
       ];
