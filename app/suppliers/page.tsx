@@ -376,7 +376,7 @@ export default function SuppliersPage() {
     }
     lines.push("Nota: os dados são declarados e não foram verificados pelo Autopilot.");
     try {
-      await navigator.clipboard.writeText(lines.join("\n"));
+      await navigator.clipboard.writeText(lines.join("\\n"));
       setComparisonCopied(true);
       window.setTimeout(() => setComparisonCopied(false), 2500);
     } catch {
@@ -898,3 +898,319 @@ export default function SuppliersPage() {
                     <option>Todos os países</option>
                     {quoteCountries.map((item) => <option key={item}>{item}</option>)}
                   </select>
+                </label>
+                <label className="block text-sm text-slate-300">
+                  <span className="mb-2 block">Filtrar por moeda</span>
+                  <select
+                    value={quoteCurrencyFilter}
+                    onChange={(event) => setQuoteCurrencyFilter(event.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3"
+                  >
+                    <option>Todas as moedas</option>
+                    {quoteCurrencies.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-slate-500">{filteredComparison.length} de {comparison.length} proposta(s)</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(quoteSearch || quoteCountryFilter !== "Todos os países" || quoteCurrencyFilter !== "Todas as moedas") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuoteSearch("");
+                        setQuoteCountryFilter("Todos os países");
+                        setQuoteCurrencyFilter("Todas as moedas");
+                      }}
+                      className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={copyFilteredComparison}
+                    disabled={filteredComparison.length === 0}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ClipboardCopy size={16} /> {comparisonCopied ? "Comparação copiada!" : "Copiar comparação"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={printFilteredQuotes}
+                    disabled={filteredComparison.length === 0}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Printer size={16} /> Imprimir comparação / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportQuotes}
+                  disabled={filteredComparison.length === 0}
+                  className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FileDown size={16} /> Exportar CSV
+                </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {filteredComparison.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Resumo das propostas filtradas">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Propostas visíveis</p>
+                <p className="mt-1 text-2xl font-bold text-cyan-300">{filteredComparison.length}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Fornecedores</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.company.trim().toLocaleLowerCase("pt-PT"))).size}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Produtos</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.product.trim().toLocaleLowerCase("pt-PT"))).size}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Países de origem</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.country)).size}</p>
+              </div>
+            </div>
+          )}
+          {comparison.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-6 text-sm text-slate-400">
+              Ainda não adicionaste propostas. Depois de registares os valores recebidos, a comparação aparecerá aqui.
+            </div>
+          ) : filteredComparison.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-6 text-sm text-slate-400">
+              <p>Nenhuma proposta corresponde aos filtros aplicados. Limpa a pesquisa, o país e a moeda para voltar a ver todas as propostas.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuoteSearch("");
+                  setQuoteCountryFilter("Todos os países");
+                  setQuoteCurrencyFilter("Todas as moedas");
+                }}
+                className="mt-3 rounded-xl border border-cyan-500/30 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/10"
+              >
+                Limpar todos os filtros
+              </button>
+            </div>
+          ) : filteredComparison.map((quote) => {
+            const index = comparison.findIndex((item) => item.id === quote.id);
+            const goods = quote.unitPrice * quote.minimumOrder;
+            const total = goods + quote.shipping + quote.taxes;
+            const perUnit = total / quote.minimumOrder;
+            const commercialFieldsCompleted = [
+              quote.deliveryEstimate,
+              quote.incoterm,
+              quote.paymentTerms,
+              quote.sourceUrl,
+            ].filter((value) => Boolean(value?.trim())).length;
+            const commercialFieldsTotal = 4;
+            const missingCommercialFields = [
+              !quote.deliveryEstimate && "prazo de entrega",
+              !quote.incoterm && "Incoterm",
+              !quote.paymentTerms && "condições de pagamento",
+              !quote.sourceUrl && "link da proposta",
+            ].filter(Boolean) as string[];
+            const comparableKey = [
+                      quote.product.trim().toLocaleLowerCase("pt-PT"),
+              quote.currency.trim().toUpperCase(),
+              quote.minimumOrder,
+            ].join("::");
+            const previousQuote = comparison[index - 1];
+            const previousKey = previousQuote
+              ? [
+                  previousQuote.product.trim().toLocaleLowerCase("pt-PT"),
+                  previousQuote.currency.trim().toUpperCase(),
+                  previousQuote.minimumOrder,
+                ].join("::")
+              : null;
+            const isFirstInGroup = comparableKey !== previousKey;
+            const showLowestBadge = isFirstInGroup && (comparisonGroupCounts.get(comparableKey) || 0) > 1;
+            const comparableQuotes = comparison.filter((item) =>
+              item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+              item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+              item.minimumOrder === quote.minimumOrder
+            );
+            const lowestUnitCost = comparableQuotes.length > 1
+              ? Math.min(...comparableQuotes.map((item) =>
+                  (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+                ))
+              : null;
+            const extraCostPerUnit = lowestUnitCost === null ? 0 : perUnit - lowestUnitCost;
+            const extraCostPercent = lowestUnitCost && lowestUnitCost > 0
+              ? (extraCostPerUnit / lowestUnitCost) * 100
+              : 0;
+            const isMoreExpensive = lowestUnitCost !== null && extraCostPerUnit > 0.000001;
+            return (
+              <article key={quote.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-cyan-300">PROPOSTA REGISTADA · VALORES DECLARADOS</p>
+                    {showLowestBadge && (
+                      <span className="mt-2 inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                        Menor custo estimado neste grupo
+                      </span>
+                    )}
+                    {isMoreExpensive && (
+                      <p className="mt-2 text-xs font-medium text-amber-200">
+                        {money(extraCostPerUnit, quote.currency)} por unidade ({extraCostPercent.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%) acima da proposta mais económica deste grupo
+                      </p>
+                    )}
+                    <h3 className="mt-1 text-lg font-semibold">{quote.company}</h3>
+                    <p className="text-sm text-slate-400">{quote.product} · {quote.country} · {quote.platform}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => printQuoteSummary(quote)}
+                      aria-label={`Imprimir ou guardar em PDF a proposta de ${quote.company}`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
+                      <Printer size={15} /> Imprimir / PDF
+                    </button>
+                    <button type="button" onClick={() => copyQuoteSummary(quote)}
+                      aria-label={`Copiar resumo da proposta de ${quote.company}`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
+                      <ClipboardCopy size={15} /> {copiedQuoteId === quote.id ? "Copiado!" : "Copiar resumo"}
+                    </button>
+                    <button type="button" onClick={() => startQuoteFromExisting(quote)}
+                      aria-label={`Usar proposta de ${quote.company} como base`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
+                      <Copy size={15} /> Usar como base
+                    </button>
+                    <button type="button" onClick={() => startEditingQuote(quote)}
+                      aria-label={`Editar proposta de ${quote.company}`} className="rounded-lg px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-slate-800">
+                      Editar
+                    </button>
+                    {pendingDeleteQuoteId === quote.id ? (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 px-2 py-1">
+                        <span className="text-xs text-red-200">Remover esta proposta?</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeSupplierQuote(quote.id);
+                            setPendingDeleteQuoteId(null);
+                          }}
+                          className="rounded-md bg-red-500/15 px-2 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/25"
+                        >
+                          Confirmar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteQuoteId(null)}
+                          className="rounded-md px-2 py-1 text-xs text-slate-300 hover:bg-slate-800"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteQuoteId(quote.id)}
+                        aria-label={`Remover proposta de ${quote.company}`}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-red-300"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                  <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">Preço / unidade</p><p className="mt-1 font-semibold">{money(quote.unitPrice, quote.currency)}</p></div>
+                  <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">MOQ</p><p className="mt-1 font-semibold">{quote.minimumOrder.toLocaleString("pt-PT")}</p></div>
+                  <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">Transporte + taxas</p><p className="mt-1 font-semibold">{money(quote.shipping + quote.taxes, quote.currency)}</p></div>
+                  <div className="rounded-xl bg-slate-950 p-3"><p className="text-slate-400">Custo total estimado</p><p className="mt-1 font-semibold text-cyan-300">{money(total, quote.currency)}</p></div>
+                </div>
+                <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                  <p className="text-sm font-semibold text-slate-200">Composição do custo por unidade</p>
+                  <div className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div>
+                      <p className="text-xs text-slate-500">Produto</p>
+                      <p className="mt-1 font-medium">{money(quote.unitPrice, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Transporte / unidade</p>
+                      <p className="mt-1 font-medium">{money(quote.shipping / quote.minimumOrder, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Impostos / unidade</p>
+                      <p className="mt-1 font-medium">{money(quote.taxes / quote.minimumOrder, quote.currency)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Total / unidade</p>
+                      <p className="mt-1 font-semibold text-cyan-300">{money(perUnit, quote.currency)}</p>
+                    </div>
+                  </div>
+                </div>
+                {(quote.deliveryEstimate || quote.incoterm || quote.paymentTerms) && (
+                  <div className="mt-3 grid gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-sm sm:grid-cols-3">
+                    {quote.deliveryEstimate && <div><p className="text-xs text-slate-500">Prazo declarado</p><p className="mt-1 text-slate-200">{quote.deliveryEstimate}</p></div>}
+                    {quote.incoterm && <div><p className="text-xs text-slate-500">Incoterm declarado</p><p className="mt-1 text-slate-200">{quote.incoterm}</p></div>}
+                    {quote.paymentTerms && <div><p className="text-xs text-slate-500">Pagamento declarado</p><p className="mt-1 text-slate-200">{quote.paymentTerms}</p></div>}
+                  </div>
+                )}
+                {quote.sourceUrl && /^https?:\/\//i.test(quote.sourceUrl) && (
+                  <p className="mt-3 text-sm"><a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Abrir proposta / página do fornecedor</a></p>
+                )}
+                <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-slate-300">Dados comerciais completos</p>
+                    <p className={`text-xs font-semibold ${commercialFieldsCompleted === commercialFieldsTotal ? "text-emerald-300" : "text-amber-200"}`}>
+                      {commercialFieldsCompleted} de {commercialFieldsTotal}
+                    </p>
+                  </div>
+                  <div
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"
+                    role="progressbar"
+                    aria-label="Progresso dos dados comerciais"
+                    aria-valuemin={0}
+                    aria-valuemax={commercialFieldsTotal}
+                    aria-valuenow={commercialFieldsCompleted}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${commercialFieldsCompleted === commercialFieldsTotal ? "bg-emerald-400" : "bg-amber-400"}`}
+                      style={{ width: `${(commercialFieldsCompleted / commercialFieldsTotal) * 100}%` }}
+                    />
+                  </div>
+                  {missingCommercialFields.length > 0 ? (
+                    <>
+                      <p className="mt-2 text-xs text-amber-200">
+                        Informação comercial por preencher: {missingCommercialFields.join(", ")}.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => startEditingQuote(quote)}
+                        className="mt-3 inline-flex items-center justify-center rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+                      >
+                        Preencher dados em falta
+                      </button>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-xs text-emerald-300">Todos os campos comerciais estão preenchidos. Confirma os dados diretamente com o fornecedor.</p>
+                  )}
+                </div>
+                {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
+                <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
+              </article>
+            );
+          })}
+          {comparison.length > 1 && (
+            <p className="text-xs text-slate-500">As propostas são agrupadas pelo nome do produto, moeda e MOQ. Dentro de cada grupo, a menor estimativa de custo por unidade aparece primeiro. Confirma também especificações, qualidade, Incoterms, prazo, garantia e condições de pagamento: estes detalhes ainda não são validados automaticamente.</p>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+          <div className="flex gap-3">
+            <ShieldCheck className="shrink-0 text-amber-300" />
+            <div>
+              <h3 className="font-semibold">Verificação antes de comprar</h3>
+              <p className="mt-1 text-sm text-slate-300">
+                Antes de qualquer compra, confirma a identidade legal da empresa, registo comercial, certificados aplicáveis, amostras, MOQ, condições de pagamento, custo de transporte, seguro, direitos aduaneiros e impostos. Confirma os dados por canais independentes.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <p className="flex items-start gap-2 text-xs text-slate-500">
+          <Info size={16} className="shrink-0" />
+          As pesquisas abrem plataformas externas. As propostas são guardadas no estado do Autopilot e sincronizadas com Supabase quando a sessão está ativa. O módulo não verifica empresas, não envia mensagens, não faz encomendas nem pagamentos.
+        </p>
+      </div>
+    </main>
+  );
+}
