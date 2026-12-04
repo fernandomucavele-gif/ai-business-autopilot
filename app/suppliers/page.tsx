@@ -366,6 +366,7 @@ export default function SuppliersPage() {
         <td>${escapeHtml(money(quote.taxes, quote.currency))}</td>
         <td>${escapeHtml(money(total, quote.currency))}</td>
         <td>${escapeHtml(money(perUnit, quote.currency))}</td>
+        <td>${escapeHtml(comparableQuotes.length > 1 ? money(lowestUnitCost, quote.currency) : "—")}</td>
         <td>${escapeHtml(comparisonLabel)}</td>
       </tr>`;
     }).join("");
@@ -392,7 +393,7 @@ export default function SuppliersPage() {
   <h1>Comparação de propostas</h1>
   <p class="muted">Gerado em ${escapeHtml(new Date().toLocaleString("pt-PT"))} · ${filteredComparison.length} proposta(s) incluída(s), respeitando os filtros aplicados.</p>
   <table>
-    <thead><tr><th>Fornecedor</th><th>Produto</th><th>País</th><th>Moeda</th><th>Preço/un.</th><th>MOQ</th><th>Transporte</th><th>Impostos</th><th>Total estimado</th><th>Custo/un. estimado</th><th>Comparação com menor proposta</th></tr></thead>
+    <thead><tr><th>Fornecedor</th><th>Produto</th><th>País</th><th>Moeda</th><th>Preço/un.</th><th>MOQ</th><th>Transporte</th><th>Impostos</th><th>Total estimado</th><th>Custo/un. estimado</th><th>Menor custo comparável/un.</th><th>Comparação com menor proposta</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
   <p class="notice"><strong>Importante:</strong> as comparações só são feitas entre propostas com o mesmo produto, moeda e MOQ. Os valores e condições foram registados pelo utilizador e não foram verificados pelo Autopilot. Custos aduaneiros adicionais, qualidade, identidade do fornecedor e condições comerciais devem ser confirmados diretamente.</p>
