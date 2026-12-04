@@ -14,6 +14,7 @@ import {
   ClipboardList,
   Copy,
   FileDown,
+  ClipboardCopy,
 } from "lucide-react";
 
 
@@ -55,6 +56,7 @@ export default function SuppliersPage() {
   const [quoteCountryFilter, setQuoteCountryFilter] = useState("Todos os países");
   const [quoteCurrencyFilter, setQuoteCurrencyFilter] = useState("Todas as moedas");
   const [pendingDeleteQuoteId, setPendingDeleteQuoteId] = useState<string | null>(null);
+  const [copiedQuoteId, setCopiedQuoteId] = useState<string | null>(null);
   const autoSelectionAttempted = useRef(false);
   const quoteFormSectionRef = useRef<HTMLElement | null>(null);
 
@@ -298,6 +300,37 @@ export default function SuppliersPage() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  async function copyQuoteSummary(quote: (typeof quotes)[number]) {
+    const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
+    const perUnit = total / quote.minimumOrder;
+    const summary = [
+      `Fornecedor: ${quote.company}`,
+      `Produto: ${quote.product}`,
+      `País de origem: ${quote.country}`,
+      `Plataforma: ${quote.platform}`,
+      `Preço unitário: ${money(quote.unitPrice, quote.currency)}`,
+      `Quantidade mínima (MOQ): ${quote.minimumOrder}`,
+      `Transporte: ${money(quote.shipping, quote.currency)}`,
+      `Impostos/taxas: ${money(quote.taxes, quote.currency)}`,
+      `Custo total estimado: ${money(total, quote.currency)}`,
+      `Custo estimado por unidade: ${money(perUnit, quote.currency)}`,
+      `Prazo declarado: ${quote.deliveryEstimate || "Por preencher"}`,
+      `Incoterm: ${quote.incoterm || "Por preencher"}`,
+      `Condições de pagamento: ${quote.paymentTerms || "Por preencher"}`,
+      `Link da proposta: ${quote.sourceUrl || "Por preencher"}`,
+      `Notas: ${quote.notes || "Sem notas"}`,
+      "Nota: dados declarados pelo fornecedor e ainda não verificados pelo Autopilot.",
+    ].join("\\n");
+
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopiedQuoteId(quote.id);
+    } catch {
+      setCopiedQuoteId(null);
+      window.alert("Não foi possível copiar automaticamente. Verifica as permissões do navegador e tenta novamente.");
+    }
   }
 
   function cancelEditingQuote() {
@@ -728,6 +761,10 @@ export default function SuppliersPage() {
                     <p className="text-sm text-slate-400">{quote.product} · {quote.country} · {quote.platform}</p>
                   </div>
                   <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => copyQuoteSummary(quote)}
+                      aria-label={`Copiar resumo da proposta de ${quote.company}`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
+                      <ClipboardCopy size={15} /> {copiedQuoteId === quote.id ? "Copiado!" : "Copiar resumo"}
+                    </button>
                     <button type="button" onClick={() => startQuoteFromExisting(quote)}
                       aria-label={`Usar proposta de ${quote.company} como base`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
                       <Copy size={15} /> Usar como base
