@@ -56,6 +56,7 @@ export default function SuppliersPage() {
   const [quoteCurrencyFilter, setQuoteCurrencyFilter] = useState("Todas as moedas");
   const [pendingDeleteQuoteId, setPendingDeleteQuoteId] = useState<string | null>(null);
   const autoSelectionAttempted = useRef(false);
+  const quoteFormSectionRef = useRef<HTMLElement | null>(null);
 
   // Pré-visualiza os custos da cotação antes de a guardar.
   const quotePreview = useMemo(() => {
@@ -243,7 +244,7 @@ export default function SuppliersPage() {
       sourceUrl: quote.sourceUrl || "",
       notes: quote.notes,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    quoteFormSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function startQuoteFromExisting(quote: (typeof quotes)[number]) {
@@ -267,7 +268,7 @@ export default function SuppliersPage() {
       sourceUrl: quote.sourceUrl || "",
       notes: quote.notes,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    quoteFormSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function exportQuotes() {
@@ -429,7 +430,7 @@ export default function SuppliersPage() {
           ))}
         </section>
 
-        <section className="rounded-2xl border border-cyan-500/25 bg-slate-900 p-5 sm:p-7">
+        <section ref={quoteFormSectionRef} className="scroll-mt-6 rounded-2xl border border-cyan-500/25 bg-slate-900 p-5 sm:p-7">
           <div className="flex items-center gap-2">
             <ClipboardList className="text-cyan-300" size={22} />
             <h2 className="text-xl font-semibold">{editingQuoteId ? "Editar proposta" : "Registar proposta para comparação"}</h2>
@@ -779,9 +780,18 @@ export default function SuppliersPage() {
                   <p className="mt-3 text-sm"><a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Abrir proposta / página do fornecedor</a></p>
                 )}
                 {missingCommercialFields.length > 0 && (
-                  <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">
-                    Informação comercial por preencher: {missingCommercialFields.join(", ")}.
-                  </p>
+                  <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-3">
+                    <p className="text-xs text-amber-200">
+                      Informação comercial por preencher: {missingCommercialFields.join(", ")}.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => startEditingQuote(quote)}
+                      className="mt-3 inline-flex items-center justify-center rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+                    >
+                      Preencher dados em falta
+                    </button>
+                  </div>
                 )}
                 {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
