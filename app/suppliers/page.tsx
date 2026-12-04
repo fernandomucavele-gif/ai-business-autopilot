@@ -58,6 +58,7 @@ export default function SuppliersPage() {
   const [quoteCurrencyFilter, setQuoteCurrencyFilter] = useState("Todas as moedas");
   const [pendingDeleteQuoteId, setPendingDeleteQuoteId] = useState<string | null>(null);
   const [copiedQuoteId, setCopiedQuoteId] = useState<string | null>(null);
+  const [comparisonCopied, setComparisonCopied] = useState(false);
   const autoSelectionAttempted = useRef(false);
   const quoteFormSectionRef = useRef<HTMLElement | null>(null);
 
@@ -327,6 +328,61 @@ export default function SuppliersPage() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+
+  async function copyFilteredComparison() {
+    if (filteredComparison.length === 0) return;
+    const lines = [
+      "COMPARAÇÃO DE PROPOSTAS — SUPPLIER AI",
+      `Propostas incluídas: ${filteredComparison.length}`,
+      "Comparação de custos apenas entre propostas com o mesmo produto, moeda e MOQ.",
+      "",
+    ];
+    for (const quote of filteredComparison) {
+      const goods = quote.unitPrice * quote.minimumOrder;
+      const total = goods + quote.shipping + quote.taxes;
+      const perUnit = total / quote.minimumOrder;
+      const comparableQuotes = comparison.filter((item) =>
+        item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+        item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+        item.minimumOrder === quote.minimumOrder
+      );
+      const lowest = comparableQuotes.length > 1
+        ? Math.min(...comparableQuotes.map((item) =>
+            (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+          ))
+        : null;
+      const difference = lowest === null ? null : perUnit - lowest;
+      const percentage = lowest !== null && lowest > 0 && difference !== null
+        ? difference / lowest * 100
+        : null;
+      const result = lowest === null
+        ? "Sem comparação com outras propostas"
+        : Math.abs(difference ?? 0) < 0.000001
+          ? "Menor custo estimado neste grupo"
+          : `${money(difference ?? 0, quote.currency)} por unidade acima da menor proposta${percentage === null ? "" : ` (${percentage.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%)`}`;
+      lines.push(
+        `Fornecedor: ${quote.company}`,
+        `Produto: ${quote.product}`,
+        `País / plataforma: ${quote.country} / ${quote.platform}`,
+        `Custo total estimado: ${money(total, quote.currency)}`,
+        `Custo estimado por unidade: ${money(perUnit, quote.currency)}`,
+        `Menor custo comparável por unidade: ${lowest === null ? "Sem comparação" : money(lowest, quote.currency)}`,
+        `Resultado: ${result}`,
+        `MOQ: ${quote.minimumOrder}`,
+        "—",
+      );
+    }
+    lines.push("Nota: os dados são declarados e não foram verificados pelo Autopilot.");
+    try {
+      await navigator.clipboard.writeText(lines.join("\\n"));
+      setComparisonCopied(true);
+      window.setTimeout(() => setComparisonCopied(false), 2500);
+    } catch {
+      setComparisonCopied(false);
+      window.alert("Não foi possível copiar automaticamente. Verifica as permissões do navegador e tenta novamente.");
+    }
   }
 
   function printFilteredQuotes() {
@@ -871,6 +927,14 @@ export default function SuppliersPage() {
                       Limpar filtros
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={copyFilteredComparison}
+                    disabled={filteredComparison.length === 0}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ClipboardCopy size={16} /> {comparisonCopied ? "Comparação copiada!" : "Copiar comparação"}
+                  </button>
                   <button
                     type="button"
                     onClick={printFilteredQuotes}
