@@ -666,6 +666,13 @@ export default function SuppliersPage() {
             const goods = quote.unitPrice * quote.minimumOrder;
             const total = goods + quote.shipping + quote.taxes;
             const perUnit = total / quote.minimumOrder;
+            const commercialFieldsCompleted = [
+              quote.deliveryEstimate,
+              quote.incoterm,
+              quote.paymentTerms,
+              quote.sourceUrl,
+            ].filter((value) => Boolean(value?.trim())).length;
+            const commercialFieldsTotal = 4;
             const missingCommercialFields = [
               !quote.deliveryEstimate && "prazo de entrega",
               !quote.incoterm && "Incoterm",
@@ -779,20 +786,43 @@ export default function SuppliersPage() {
                 {quote.sourceUrl && /^https?:\/\//i.test(quote.sourceUrl) && (
                   <p className="mt-3 text-sm"><a href={quote.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline">Abrir proposta / página do fornecedor</a></p>
                 )}
-                {missingCommercialFields.length > 0 && (
-                  <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-3">
-                    <p className="text-xs text-amber-200">
-                      Informação comercial por preencher: {missingCommercialFields.join(", ")}.
+                <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-slate-300">Dados comerciais completos</p>
+                    <p className={`text-xs font-semibold ${commercialFieldsCompleted === commercialFieldsTotal ? "text-emerald-300" : "text-amber-200"}`}>
+                      {commercialFieldsCompleted} de {commercialFieldsTotal}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => startEditingQuote(quote)}
-                      className="mt-3 inline-flex items-center justify-center rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
-                    >
-                      Preencher dados em falta
-                    </button>
                   </div>
-                )}
+                  <div
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"
+                    role="progressbar"
+                    aria-label="Progresso dos dados comerciais"
+                    aria-valuemin={0}
+                    aria-valuemax={commercialFieldsTotal}
+                    aria-valuenow={commercialFieldsCompleted}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${commercialFieldsCompleted === commercialFieldsTotal ? "bg-emerald-400" : "bg-amber-400"}`}
+                      style={{ width: `${(commercialFieldsCompleted / commercialFieldsTotal) * 100}%` }}
+                    />
+                  </div>
+                  {missingCommercialFields.length > 0 ? (
+                    <>
+                      <p className="mt-2 text-xs text-amber-200">
+                        Informação comercial por preencher: {missingCommercialFields.join(", ")}.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => startEditingQuote(quote)}
+                        className="mt-3 inline-flex items-center justify-center rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
+                      >
+                        Preencher dados em falta
+                      </button>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-xs text-emerald-300">Todos os campos comerciais estão preenchidos. Confirma os dados diretamente com o fornecedor.</p>
+                  )}
+                </div>
                 {quote.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-400">Notas: {quote.notes}</p>}
                 <p className="mt-3 text-xs text-amber-300">Fornecedor ainda não verificado. Os valores não foram confirmados pelo Autopilot.</p>
               </article>
