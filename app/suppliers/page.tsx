@@ -886,6 +886,21 @@ export default function SuppliersPage() {
               : null;
             const isFirstInGroup = comparableKey !== previousKey;
             const showLowestBadge = isFirstInGroup && (comparisonGroupCounts.get(comparableKey) || 0) > 1;
+            const comparableQuotes = comparison.filter((item) =>
+              item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+              item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+              item.minimumOrder === quote.minimumOrder
+            );
+            const lowestUnitCost = comparableQuotes.length > 1
+              ? Math.min(...comparableQuotes.map((item) =>
+                  (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+                ))
+              : null;
+            const extraCostPerUnit = lowestUnitCost === null ? 0 : perUnit - lowestUnitCost;
+            const extraCostPercent = lowestUnitCost && lowestUnitCost > 0
+              ? (extraCostPerUnit / lowestUnitCost) * 100
+              : 0;
+            const isMoreExpensive = lowestUnitCost !== null && extraCostPerUnit > 0.000001;
             return (
               <article key={quote.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -895,6 +910,11 @@ export default function SuppliersPage() {
                       <span className="mt-2 inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
                         Menor custo estimado neste grupo
                       </span>
+                    )}
+                    {isMoreExpensive && (
+                      <p className="mt-2 text-xs font-medium text-amber-200">
+                        {money(extraCostPerUnit, quote.currency)} por unidade ({extraCostPercent.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%) acima da proposta mais económica deste grupo
+                      </p>
                     )}
                     <h3 className="mt-1 text-lg font-semibold">{quote.company}</h3>
                     <p className="text-sm text-slate-400">{quote.product} · {quote.country} · {quote.platform}</p>
