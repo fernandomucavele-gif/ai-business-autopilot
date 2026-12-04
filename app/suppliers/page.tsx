@@ -376,12 +376,26 @@ export default function SuppliersPage() {
     }
     lines.push("Nota: os dados são declarados e não foram verificados pelo Autopilot.");
     try {
-      await navigator.clipboard.writeText(lines.join("\\n"));
+      const textToCopy = lines.join("\\n");
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(textToCopy);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = textToCopy;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("Clipboard indisponível");
+      }
       setComparisonCopied(true);
       window.setTimeout(() => setComparisonCopied(false), 2500);
     } catch {
       setComparisonCopied(false);
-      window.alert("Não foi possível copiar automaticamente. Verifica as permissões do navegador e tenta novamente.");
+      window.alert("Não foi possível copiar automaticamente. Seleciona e copia o texto manualmente ou verifica as permissões do navegador.");
     }
   }
 
