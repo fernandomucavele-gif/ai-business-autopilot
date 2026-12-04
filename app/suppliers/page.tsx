@@ -297,8 +297,11 @@ export default function SuppliersPage() {
       const lowestUnitCost = Math.min(...comparableQuotes.map((item) =>
         (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
       ));
-      const difference = perUnit - lowestUnitCost;
-      const percentage = lowestUnitCost > 0 ? (difference / lowestUnitCost) * 100 : 0;
+      const hasComparableQuotes = comparableQuotes.length > 1;
+      const difference = hasComparableQuotes ? perUnit - lowestUnitCost : null;
+      const percentage = hasComparableQuotes && lowestUnitCost > 0
+        ? (difference! / lowestUnitCost) * 100
+        : null;
       const commercialFieldsCompleted = [
         quote.deliveryEstimate, quote.incoterm, quote.paymentTerms, quote.sourceUrl,
       ].filter((value) => Boolean(value?.trim())).length;
@@ -306,9 +309,10 @@ export default function SuppliersPage() {
         quote.company, quote.product, quote.country, quote.platform, quote.currency,
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
         total.toFixed(2), perUnit.toFixed(2),
-        difference.toFixed(2), percentage.toFixed(1) + "%",
-        lowestUnitCost.toFixed(2),
-        comparableQuotes.length > 1 && Math.abs(difference) < 0.000001 ? "Sim" : "Não",
+        difference === null ? "" : difference.toFixed(2),
+        percentage === null ? "" : percentage.toFixed(1) + "%",
+        hasComparableQuotes ? lowestUnitCost.toFixed(2) : "",
+        hasComparableQuotes && Math.abs(difference!) < 0.000001 ? "Sim" : "Não",
         commercialFieldsCompleted + "/4",
         quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
       ];
