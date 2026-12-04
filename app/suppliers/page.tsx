@@ -349,8 +349,9 @@ export default function SuppliersPage() {
         .replace(/'/g, "&#39;");
     const row = (label: string, value: string) =>
       `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value || "Por preencher")}</td></tr>`;
-    const sourceLink = /^https?:\/\//i.test(quote.sourceUrl)
-      ? `<p><strong>Link da proposta:</strong> <a href="${escapeHtml(quote.sourceUrl)}">${escapeHtml(quote.sourceUrl)}</a></p>`
+    const safeSourceUrl = quote.sourceUrl || "";
+    const sourceLink = /^https?:\/\//i.test(safeSourceUrl)
+      ? `<p><strong>Link da proposta:</strong> <a href="${escapeHtml(safeSourceUrl)}">${escapeHtml(safeSourceUrl)}</a></p>`
       : "";
 
     printWindow.document.write(`<!doctype html>
