@@ -279,16 +279,37 @@ export default function SuppliersPage() {
     const columns = [
       "Fornecedor", "Produto", "País", "Plataforma", "Moeda",
       "Preço unitário", "MOQ", "Transporte", "Impostos / taxas",
-      "Custo total estimado", "Custo estimado por unidade", "Prazo de entrega", "Incoterm", "Pagamento", "Link da proposta", "Notas",
+      "Custo total estimado", "Custo estimado por unidade",
+      "Diferença por unidade vs. menor proposta", "Diferença percentual vs. menor proposta",
+      "Menor custo comparável", "Dados comerciais completos",
+      "Prazo de entrega", "Incoterm", "Pagamento", "Link da proposta", "Notas",
     ];
     const escapeCsv = (value: string | number) =>
       '"' + String(value).replace(/"/g, '""') + '"';
     const rows = filteredComparison.map((quote) => {
       const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
+      const perUnit = total / quote.minimumOrder;
+      const comparableQuotes = comparison.filter((item) =>
+        item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+        item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+        item.minimumOrder === quote.minimumOrder
+      );
+      const lowestUnitCost = Math.min(...comparableQuotes.map((item) =>
+        (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+      ));
+      const difference = perUnit - lowestUnitCost;
+      const percentage = lowestUnitCost > 0 ? (difference / lowestUnitCost) * 100 : 0;
+      const commercialFieldsCompleted = [
+        quote.deliveryEstimate, quote.incoterm, quote.paymentTerms, quote.sourceUrl,
+      ].filter((value) => Boolean(value?.trim())).length;
       return [
         quote.company, quote.product, quote.country, quote.platform, quote.currency,
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
-        total.toFixed(2), (total / quote.minimumOrder).toFixed(2), quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
+        total.toFixed(2), perUnit.toFixed(2),
+        difference.toFixed(2), percentage.toFixed(1) + "%",
+        Math.abs(difference) < 0.000001 ? "Sim" : "Não",
+        commercialFieldsCompleted + "/4",
+        quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
       ];
     });
     const csv = "\uFEFF" + [columns, ...rows].map((row) => row.map(escapeCsv).join(";")).join("\r\n");
