@@ -281,7 +281,7 @@ export default function SuppliersPage() {
       "Preço unitário", "MOQ", "Transporte", "Impostos / taxas",
       "Custo total estimado", "Custo estimado por unidade",
       "Diferença por unidade vs. menor proposta", "Diferença percentual vs. menor proposta",
-      "Menor custo comparável", "Dados comerciais completos",
+      "Menor custo comparável por unidade", "É a proposta mais económica?", "Dados comerciais completos",
       "Prazo de entrega", "Incoterm", "Pagamento", "Link da proposta", "Notas",
     ];
     const escapeCsv = (value: string | number) =>
@@ -307,6 +307,7 @@ export default function SuppliersPage() {
         quote.unitPrice, quote.minimumOrder, quote.shipping, quote.taxes,
         total.toFixed(2), perUnit.toFixed(2),
         difference.toFixed(2), percentage.toFixed(1) + "%",
+        lowestUnitCost.toFixed(2),
         comparableQuotes.length > 1 && Math.abs(difference) < 0.000001 ? "Sim" : "Não",
         commercialFieldsCompleted + "/4",
         quote.deliveryEstimate || "", quote.incoterm || "", quote.paymentTerms || "", quote.sourceUrl || "", quote.notes,
