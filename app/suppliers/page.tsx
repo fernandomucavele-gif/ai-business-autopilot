@@ -15,6 +15,7 @@ import {
   Copy,
   FileDown,
   ClipboardCopy,
+  Printer,
 } from "lucide-react";
 
 
@@ -331,6 +332,73 @@ export default function SuppliersPage() {
       setCopiedQuoteId(null);
       window.alert("Não foi possível copiar automaticamente. Verifica as permissões do navegador e tenta novamente.");
     }
+  }
+
+  function printQuoteSummary(quote: (typeof quotes)[number]) {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("O navegador bloqueou a janela de impressão. Permite pop-ups para este site e tenta novamente.");
+      return;
+    }
+
+    const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
+    const perUnit = total / quote.minimumOrder;
+    const escapeHtml = (value: string) =>
+      value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    const row = (label: string, value: string) =>
+      `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value || "Por preencher")}</td></tr>`;
+    const sourceLink = /^https?:\/\//i.test(quote.sourceUrl)
+      ? `<p><strong>Link da proposta:</strong> <a href="${escapeHtml(quote.sourceUrl)}">${escapeHtml(quote.sourceUrl)}</a></p>`
+      : "";
+
+    printWindow.document.write(`<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta - ${escapeHtml(quote.company)}</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #172033; margin: 36px; line-height: 1.45; }
+  h1 { margin-bottom: 4px; font-size: 24px; }
+  .muted { color: #5b6473; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin: 22px 0; }
+  th, td { border: 1px solid #d8dee8; padding: 10px; text-align: left; vertical-align: top; }
+  th { width: 38%; background: #f3f6fa; }
+  .total { font-size: 18px; font-weight: bold; }
+  .notice { margin-top: 24px; padding: 12px; border: 1px solid #d6a23a; background: #fff9e9; font-size: 12px; }
+  @media print { body { margin: 16mm; } a { color: #172033; } }
+</style>
+</head>
+<body>
+  <p class="muted">AI BUSINESS AUTOPILOT · SUPPLIER AI</p>
+  <h1>Resumo da proposta</h1>
+  <p class="muted">Gerado em ${escapeHtml(new Date().toLocaleString("pt-PT"))}</p>
+  <table>
+    ${row("Fornecedor", quote.company)}
+    ${row("Produto", quote.product)}
+    ${row("País de origem", quote.country)}
+    ${row("Plataforma", quote.platform)}
+    ${row("Moeda", quote.currency)}
+    ${row("Preço por unidade", money(quote.unitPrice, quote.currency))}
+    ${row("Quantidade mínima (MOQ)", String(quote.minimumOrder))}
+    ${row("Custo dos produtos", money(quote.unitPrice * quote.minimumOrder, quote.currency))}
+    ${row("Transporte", money(quote.shipping, quote.currency))}
+    ${row("Impostos / taxas", money(quote.taxes, quote.currency))}
+    ${row("Custo total estimado", money(total, quote.currency))}
+    ${row("Custo estimado por unidade", money(perUnit, quote.currency))}
+    ${row("Prazo de entrega declarado", quote.deliveryEstimate || "")}
+    ${row("Incoterm declarado", quote.incoterm || "")}
+    ${row("Condições de pagamento", quote.paymentTerms || "")}
+    ${row("Notas", quote.notes || "Sem notas")}
+  </table>
+  ${sourceLink}
+  <p class="notice"><strong>Importante:</strong> esta proposta contém valores e condições registados pelo utilizador. O Autopilot não verificou a identidade do fornecedor, a autenticidade da proposta, a qualidade do produto, os prazos, os custos aduaneiros nem as condições comerciais.</p>
+  <script>window.onload = () => { window.focus(); window.print(); };</script>
+</body>
+</html>`);
+    printWindow.document.close();
   }
 
   function cancelEditingQuote() {
@@ -761,6 +829,10 @@ export default function SuppliersPage() {
                     <p className="text-sm text-slate-400">{quote.product} · {quote.country} · {quote.platform}</p>
                   </div>
                   <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => printQuoteSummary(quote)}
+                      aria-label={`Imprimir ou guardar em PDF a proposta de ${quote.company}`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
+                      <Printer size={15} /> Imprimir / PDF
+                    </button>
                     <button type="button" onClick={() => copyQuoteSummary(quote)}
                       aria-label={`Copiar resumo da proposta de ${quote.company}`} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800">
                       <ClipboardCopy size={15} /> {copiedQuoteId === quote.id ? "Copiado!" : "Copiar resumo"}
