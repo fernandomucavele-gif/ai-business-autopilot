@@ -642,6 +642,26 @@ export default function SuppliersPage() {
               </div>
             </div>
           )}
+          {filteredComparison.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Resumo das propostas filtradas">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Propostas visíveis</p>
+                <p className="mt-1 text-2xl font-bold text-cyan-300">{filteredComparison.length}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Fornecedores</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.company.trim().toLocaleLowerCase("pt-PT"))).size}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Produtos</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.product.trim().toLocaleLowerCase("pt-PT"))).size}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-xs text-slate-400">Países de origem</p>
+                <p className="mt-1 text-2xl font-bold">{new Set(filteredComparison.map((quote) => quote.country)).size}</p>
+              </div>
+            </div>
+          )}
           {comparison.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-6 text-sm text-slate-400">
               Ainda não adicionaste propostas. Depois de registares os valores recebidos, a comparação aparecerá aqui.
