@@ -337,9 +337,23 @@ export default function SuppliersPage() {
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     const rows = filteredComparison.map((quote) => {
-      const goods = quote.unitPrice * quote.minimumOrder;
-      const total = goods + quote.shipping + quote.taxes;
+      const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
       const perUnit = total / quote.minimumOrder;
+      const comparableQuotes = comparison.filter((item) =>
+        item.product.trim().toLocaleLowerCase("pt-PT") === quote.product.trim().toLocaleLowerCase("pt-PT") &&
+        item.currency.trim().toUpperCase() === quote.currency.trim().toUpperCase() &&
+        item.minimumOrder === quote.minimumOrder
+      );
+      const lowestUnitCost = Math.min(...comparableQuotes.map((item) =>
+        (item.unitPrice * item.minimumOrder + item.shipping + item.taxes) / item.minimumOrder
+      ));
+      const difference = perUnit - lowestUnitCost;
+      const percentage = lowestUnitCost > 0 ? (difference / lowestUnitCost) * 100 : 0;
+      const comparisonLabel = comparableQuotes.length < 2
+        ? "Sem comparação"
+        : Math.abs(difference) < 0.000001
+          ? "Mais económica"
+          : `${money(difference, quote.currency)} (+${percentage.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%) acima`;
       return `<tr>
         <td>${escapeHtml(quote.company)}</td>
         <td>${escapeHtml(quote.product)}</td>
@@ -351,6 +365,7 @@ export default function SuppliersPage() {
         <td>${escapeHtml(money(quote.taxes, quote.currency))}</td>
         <td>${escapeHtml(money(total, quote.currency))}</td>
         <td>${escapeHtml(money(perUnit, quote.currency))}</td>
+        <td>${escapeHtml(comparisonLabel)}</td>
       </tr>`;
     }).join("");
 
@@ -364,11 +379,11 @@ export default function SuppliersPage() {
   body { font-family: Arial, sans-serif; color: #172033; margin: 24px; line-height: 1.4; }
   h1 { margin-bottom: 4px; font-size: 22px; }
   .muted { color: #5b6473; font-size: 12px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
-  th, td { border: 1px solid #d8dee8; padding: 7px; text-align: left; vertical-align: top; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 9px; }
+  th, td { border: 1px solid #d8dee8; padding: 6px; text-align: left; vertical-align: top; }
   th { background: #f3f6fa; }
   .notice { margin-top: 20px; padding: 10px; border: 1px solid #d6a23a; background: #fff9e9; font-size: 11px; }
-  @media print { body { margin: 12mm; } }
+  @media print { body { margin: 10mm; } }
 </style>
 </head>
 <body>
@@ -376,16 +391,15 @@ export default function SuppliersPage() {
   <h1>Comparação de propostas</h1>
   <p class="muted">Gerado em ${escapeHtml(new Date().toLocaleString("pt-PT"))} · ${filteredComparison.length} proposta(s) incluída(s), respeitando os filtros aplicados.</p>
   <table>
-    <thead><tr><th>Fornecedor</th><th>Produto</th><th>País</th><th>Moeda</th><th>Preço/un.</th><th>MOQ</th><th>Transporte</th><th>Impostos</th><th>Total estimado</th><th>Custo/un. estimado</th></tr></thead>
+    <thead><tr><th>Fornecedor</th><th>Produto</th><th>País</th><th>Moeda</th><th>Preço/un.</th><th>MOQ</th><th>Transporte</th><th>Impostos</th><th>Total estimado</th><th>Custo/un. estimado</th><th>Comparação com menor proposta</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-  <p class="notice"><strong>Importante:</strong> os valores e condições foram registados pelo utilizador e não foram verificados pelo Autopilot. Custos aduaneiros adicionais, qualidade, identidade do fornecedor e condições comerciais devem ser confirmados diretamente.</p>
+  <p class="notice"><strong>Importante:</strong> as comparações só são feitas entre propostas com o mesmo produto, moeda e MOQ. Os valores e condições foram registados pelo utilizador e não foram verificados pelo Autopilot. Custos aduaneiros adicionais, qualidade, identidade do fornecedor e condições comerciais devem ser confirmados diretamente.</p>
   <script>window.onload = () => { window.focus(); window.print(); };</script>
 </body>
 </html>`);
     printWindow.document.close();
   }
-
   async function copyQuoteSummary(quote: (typeof quotes)[number]) {
     const total = quote.unitPrice * quote.minimumOrder + quote.shipping + quote.taxes;
     const perUnit = total / quote.minimumOrder;
