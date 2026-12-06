@@ -1071,6 +1071,11 @@ export default function SuppliersPage() {
                         {money(extraCostPerUnit, quote.currency)} por unidade ({extraCostPercent.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}%) acima da proposta mais económica deste grupo
                       </p>
                     )}
+                    {lowestUnitCost === null && (
+                      <p className="mt-2 text-xs text-slate-400">
+                        Sem comparação direta: não existe outra proposta com o mesmo produto, moeda e MOQ.
+                      </p>
+                    )}
                     <h3 className="mt-1 text-lg font-semibold">{quote.company}</h3>
                     <p className="text-sm text-slate-400">{quote.product} · {quote.country} · {quote.platform}</p>
                   </div>
